@@ -136,6 +136,3 @@ Return ONLY valid JSON: { "variants": [{ "name": string, "scenes": [...] }] }`;
       throw e;
     }
   });
-
-// Silence unused
-void callGateway;

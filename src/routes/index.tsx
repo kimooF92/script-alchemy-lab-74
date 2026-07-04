@@ -99,7 +99,7 @@ function useProjects() {
         .select("*")
         .order("created_at", { ascending: false });
       if (error) throw error;
-      return (data ?? []) as Project[];
+      return (data ?? []) as unknown as Project[];
     },
   });
 }
@@ -115,7 +115,7 @@ function useStoryboards(projectId: string | null) {
         .eq("project_id", projectId!)
         .order("created_at", { ascending: false });
       if (error) throw error;
-      return (data ?? []) as Storyboard[];
+      return (data ?? []) as unknown as Storyboard[];
     },
   });
 }

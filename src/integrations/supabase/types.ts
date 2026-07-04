@@ -14,7 +14,77 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      projects: {
+        Row: {
+          category: string | null
+          created_at: string
+          id: string
+          name: string
+          price: number | null
+          raw_input: string | null
+          strategy: Json | null
+          updated_at: string
+        }
+        Insert: {
+          category?: string | null
+          created_at?: string
+          id?: string
+          name: string
+          price?: number | null
+          raw_input?: string | null
+          strategy?: Json | null
+          updated_at?: string
+        }
+        Update: {
+          category?: string | null
+          created_at?: string
+          id?: string
+          name?: string
+          price?: number | null
+          raw_input?: string | null
+          strategy?: Json | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      storyboards: {
+        Row: {
+          created_at: string
+          id: string
+          meta: Json | null
+          name: string
+          project_id: string
+          scenes: Json
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          meta?: Json | null
+          name: string
+          project_id: string
+          scenes?: Json
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          meta?: Json | null
+          name?: string
+          project_id?: string
+          scenes?: Json
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "storyboards_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never

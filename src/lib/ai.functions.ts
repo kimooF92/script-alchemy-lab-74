@@ -2,11 +2,6 @@ import { createServerFn } from "@tanstack/react-start";
 import { generateText, NoObjectGeneratedError, Output } from "ai";
 import { z } from "zod";
 
-async function callGateway<T>(fn: (model: ReturnType<Awaited<ReturnType<typeof loadGateway>>>) => Promise<T>): Promise<T> {
-  const gateway = await loadGateway();
-  return fn(gateway);
-}
-
 async function loadGateway() {
   const { createLovableGateway } = await import("./ai-gateway.server");
   const provider = createLovableGateway();

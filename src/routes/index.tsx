@@ -482,42 +482,39 @@ function StrategyTab({
   }
 
   return (
-    <div className="space-y-6 max-w-5xl">
-      <header className="flex items-end justify-between">
-        <div>
-          <h1 className="text-3xl font-bold hero-text">Strategy Analyzer</h1>
-          <p className="text-muted-foreground text-sm mt-1">
-            AI extracts avatar, deep desire, objections, angles & Darija hooks from {project.name}.
-          </p>
-        </div>
-        <Button onClick={analyze} disabled={running} className="bg-gradient-to-br from-primary to-cyan text-white">
+    <div className="space-y-4">
+      <div className="flex items-center justify-between">
+        <p className="text-xs text-muted-foreground">
+          AI extracts avatar, deep desire, objections, angles & Darija hooks.
+        </p>
+        <Button onClick={analyze} disabled={running} size="sm">
           {running ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Sparkles className="w-4 h-4 mr-2" />}
           {strategy ? "Re-run analysis" : "Run analysis"}
         </Button>
-      </header>
+      </div>
 
       {!strategy ? (
-        <Card className="glass p-10 text-center text-muted-foreground text-sm">
+        <Card className="p-10 text-center text-muted-foreground text-sm">
           No strategy yet — run analysis to extract avatar, desires, objections, angles, hooks, and
           benefits.
         </Card>
       ) : (
         <div className="grid gap-4 md:grid-cols-2">
-          <Card className="glass">
+          <Card>
             <CardHeader><CardTitle className="text-sm">Avatar</CardTitle></CardHeader>
             <CardContent className="text-sm text-muted-foreground whitespace-pre-wrap">{strategy.avatar}</CardContent>
           </Card>
-          <Card className="glass">
+          <Card>
             <CardHeader><CardTitle className="text-sm">Deep Desire (Levinger)</CardTitle></CardHeader>
             <CardContent className="text-sm text-muted-foreground whitespace-pre-wrap">{strategy.deep_desire}</CardContent>
           </Card>
-          <Card className="glass">
+          <Card>
             <CardHeader><CardTitle className="text-sm">Top Objections</CardTitle></CardHeader>
             <CardContent><ul className="text-sm text-muted-foreground list-disc pl-4 space-y-1">
               {strategy.objections.map((o, i) => <li key={i}>{o}</li>)}
             </ul></CardContent>
           </Card>
-          <Card className="glass">
+          <Card>
             <CardHeader><CardTitle className="text-sm">Best-fit Angles</CardTitle></CardHeader>
             <CardContent><ul className="text-sm space-y-2">
               {strategy.angles.map((a, i) => (
@@ -528,16 +525,16 @@ function StrategyTab({
               ))}
             </ul></CardContent>
           </Card>
-          <Card className="glass">
+          <Card>
             <CardHeader><CardTitle className="text-sm">Benefits</CardTitle></CardHeader>
             <CardContent><ul className="text-sm text-muted-foreground list-disc pl-4 space-y-1">
               {strategy.benefits.map((b, i) => <li key={i}>{b}</li>)}
             </ul></CardContent>
           </Card>
-          <Card className="glass md:col-span-2">
+          <Card className="md:col-span-2">
             <CardHeader>
               <CardTitle className="text-sm flex items-center gap-2">
-                <Wand2 className="w-4 h-4 text-primary" /> Variant Blending
+                <Wand2 className="w-4 h-4" /> Variant Blending
               </CardTitle>
               <CardDescription>
                 Pick hooks to A/B test. Only the Hook scene will differ across variants; the
@@ -549,7 +546,7 @@ function StrategyTab({
                 <Label className="text-xs uppercase text-muted-foreground">Hooks (Darija)</Label>
                 <div className="mt-2 space-y-1.5">
                   {strategy.hooks.map((h) => (
-                    <label key={h} className="flex items-start gap-2 p-2 rounded-md hover:bg-white/5 cursor-pointer">
+                    <label key={h} className="flex items-start gap-2 p-2 rounded-md hover:bg-muted cursor-pointer">
                       <Checkbox checked={selectedHooks.includes(h)} onCheckedChange={() => toggleHook(h)} />
                       <span className="text-sm" dir="rtl">{h}</span>
                     </label>
@@ -589,10 +586,10 @@ function StrategyTab({
                           key={t.id}
                           onClick={() => toggleTrigger(t.id)}
                           className={cn(
-                            "text-xs px-3 py-1.5 rounded-full border transition-all",
+                            "text-xs px-3 py-1.5 rounded-full border transition-colors",
                             on
-                              ? "bg-primary/20 border-primary/60 text-foreground"
-                              : "border-border text-muted-foreground hover:border-primary/40",
+                              ? "bg-foreground text-background border-foreground"
+                              : "border-border text-muted-foreground hover:border-foreground/40",
                           )}
                         >
                           {t.name}
@@ -603,7 +600,7 @@ function StrategyTab({
                 </div>
               </div>
               <div className="flex justify-end">
-                <Button onClick={blend} disabled={blending} className="bg-gradient-to-br from-primary to-cyan text-white">
+                <Button onClick={blend} disabled={blending}>
                   {blending ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Wand2 className="w-4 h-4 mr-2" />}
                   Blend & Generate Script Matrix
                 </Button>
@@ -611,12 +608,12 @@ function StrategyTab({
             </CardContent>
           </Card>
 
-          <Card className="glass md:col-span-2">
+          <Card className="md:col-span-2">
             <CardHeader><CardTitle className="text-sm">12 E-com Angles (priority ref)</CardTitle></CardHeader>
             <CardContent>
               <div className="grid md:grid-cols-2 gap-2 text-xs">
                 {ECOM_ANGLES.map((a) => (
-                  <div key={a.id} className="p-2 rounded bg-white/5 border border-border/50">
+                  <div key={a.id} className="p-2 rounded bg-muted border border-border">
                     <div className="font-medium">{a.id}. {a.name}</div>
                     <div className="text-muted-foreground">{a.structure}</div>
                   </div>
@@ -629,6 +626,7 @@ function StrategyTab({
     </div>
   );
 }
+
 
 // =============================================================
 // Storyboard tab

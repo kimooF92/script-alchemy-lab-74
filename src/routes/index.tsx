@@ -79,15 +79,6 @@ type Storyboard = {
   created_at: string;
 };
 
-type Tab = "dashboard" | "harvester" | "strategy" | "storyboard";
-
-const TABS: { id: Tab; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
-  { id: "dashboard", label: "Dashboard & Projects", icon: LayoutDashboard },
-  { id: "harvester", label: "Input Harvester", icon: FileText },
-  { id: "strategy", label: "Strategy Analyzer", icon: Sparkles },
-  { id: "storyboard", label: "Storyboard Timeline", icon: Film },
-];
-
 function useProjects() {
   return useQuery({
     queryKey: ["projects"],
@@ -119,9 +110,9 @@ function useStoryboards(projectId: string | null) {
 }
 
 function Dashboard() {
-  const [tab, setTab] = useState<Tab>("dashboard");
   const [activeProjectId, setActiveProjectId] = useState<string | null>(null);
   const [activeStoryboardId, setActiveStoryboardId] = useState<string | null>(null);
+  const [creatingNew, setCreatingNew] = useState(false);
 
   const projectsQ = useProjects();
   const activeProject = useMemo(
@@ -129,199 +120,165 @@ function Dashboard() {
     [projectsQ.data, activeProjectId],
   );
 
+  const qc = useQueryClient();
+
+  async function del(id: string) {
+    if (!confirm("Delete this project and all its storyboards?")) return;
+    const { error } = await supabase.from("projects").delete().eq("id", id);
+    if (error) return toast.error(error.message);
+    toast.success("Project deleted");
+    if (activeProjectId === id) setActiveProjectId(null);
+    qc.invalidateQueries({ queryKey: ["projects"] });
+  }
+
   return (
     <div className="min-h-screen flex text-foreground">
-      <aside className="w-64 shrink-0 bg-sidebar border-r border-sidebar-border p-4 flex flex-col gap-1">
-        <div className="px-2 py-3 mb-2">
-          <div className="text-lg font-bold hero-text">CreativeSys</div>
-          <div className="text-[11px] text-muted-foreground uppercase tracking-wider">
+      <aside className="w-72 shrink-0 bg-sidebar border-r border-sidebar-border flex flex-col">
+        <div className="px-5 py-5 border-b border-sidebar-border">
+          <div className="text-base font-bold tracking-tight">CreativeSys</div>
+          <div className="text-[11px] text-muted-foreground mt-0.5">
             Creative System Generator
           </div>
         </div>
-        {TABS.map((t) => {
-          const Icon = t.icon;
-          const active = tab === t.id;
-          return (
-            <button
-              key={t.id}
-              onClick={() => setTab(t.id)}
-              className={cn("side-item text-left", active && "side-item-active")}
-            >
-              <Icon className="w-4 h-4" />
-              {t.label}
-            </button>
-          );
-        })}
 
-        <div className="mt-auto pt-4 border-t border-sidebar-border text-[11px] text-muted-foreground px-2">
-          {activeProject ? (
-            <>
-              <div className="font-semibold text-foreground truncate">{activeProject.name}</div>
-              <div className="truncate">Active project</div>
-            </>
-          ) : (
-            <div>No project selected</div>
+        <div className="p-3">
+          <Button
+            className="w-full justify-start"
+            variant="default"
+            onClick={() => {
+              setCreatingNew(true);
+              setActiveProjectId(null);
+            }}
+          >
+            <Plus className="w-4 h-4 mr-2" /> New project
+          </Button>
+        </div>
+
+        <div className="px-3 pb-2 text-[10px] uppercase tracking-wider text-muted-foreground">
+          Projects
+        </div>
+        <div className="flex-1 overflow-y-auto px-2 pb-4 space-y-0.5">
+          {projectsQ.isLoading && (
+            <div className="text-xs text-muted-foreground px-3 py-2 flex items-center gap-2">
+              <Loader2 className="w-3 h-3 animate-spin" /> Loading…
+            </div>
           )}
+          {projectsQ.data?.length === 0 && !projectsQ.isLoading && (
+            <div className="text-xs text-muted-foreground px-3 py-2">
+              No projects yet.
+            </div>
+          )}
+          {projectsQ.data?.map((p) => {
+            const active = p.id === activeProjectId;
+            return (
+              <button
+                key={p.id}
+                onClick={() => {
+                  setActiveProjectId(p.id);
+                  setCreatingNew(false);
+                  setActiveStoryboardId(null);
+                }}
+                className={cn("side-item", active && "side-item-active")}
+              >
+                <FolderOpen className="w-4 h-4 shrink-0" />
+                <span className="flex-1 truncate">{p.name || "Untitled"}</span>
+                {p.strategy && (
+                  <span className="text-[9px] text-muted-foreground uppercase">✓</span>
+                )}
+              </button>
+            );
+          })}
         </div>
       </aside>
 
-      <main className="flex-1 p-8 overflow-y-auto">
-        {tab === "dashboard" && (
-          <DashboardTab
-            projects={projectsQ.data ?? []}
-            loading={projectsQ.isLoading}
-            activeProjectId={activeProjectId}
-            onSelect={(id) => {
-              setActiveProjectId(id);
-              setActiveStoryboardId(null);
-            }}
-            onOpen={(id, dest) => {
-              setActiveProjectId(id);
-              setActiveStoryboardId(null);
-              setTab(dest);
-            }}
-          />
-        )}
-        {tab === "harvester" && (
-          <HarvesterTab
-            project={activeProject}
-            onCreated={(id) => {
-              setActiveProjectId(id);
-              setTab("strategy");
-            }}
-          />
-        )}
-        {tab === "strategy" && (
-          <StrategyTab
-            project={activeProject}
-            onMatrixReady={(sbId) => {
-              setActiveStoryboardId(sbId);
-              setTab("storyboard");
-            }}
-          />
-        )}
-        {tab === "storyboard" && (
-          <StoryboardTab
-            project={activeProject}
-            activeStoryboardId={activeStoryboardId}
-            setActiveStoryboardId={setActiveStoryboardId}
-          />
+      <main className="flex-1 overflow-y-auto">
+        {creatingNew || (!activeProject && !projectsQ.isLoading && (projectsQ.data?.length ?? 0) === 0) ? (
+          <div className="p-10 max-w-3xl mx-auto">
+            <h1 className="text-2xl font-bold tracking-tight">New project</h1>
+            <p className="text-sm text-muted-foreground mt-1 mb-6">
+              Give your product a name and paste raw intake material to get started.
+            </p>
+            <HarvesterTab
+              project={null}
+              onCreated={(id) => {
+                setActiveProjectId(id);
+                setCreatingNew(false);
+              }}
+            />
+          </div>
+        ) : activeProject ? (
+          <div className="max-w-5xl mx-auto p-8 space-y-10">
+            <header className="flex items-start justify-between gap-4 pb-4 border-b border-border">
+              <div>
+                <div className="text-[11px] uppercase tracking-widest text-muted-foreground">
+                  Project
+                </div>
+                <h1 className="text-2xl font-bold tracking-tight">{activeProject.name}</h1>
+                <div className="text-xs text-muted-foreground mt-1">
+                  {activeProject.category ?? "Uncategorized"}
+                  {activeProject.price != null && ` · ${activeProject.price} TND`}
+                </div>
+              </div>
+              <Button variant="ghost" size="sm" onClick={() => del(activeProject.id)}>
+                <Trash2 className="w-4 h-4 mr-2" /> Delete
+              </Button>
+            </header>
+
+            <Section title="Intake" desc="Raw material for this product.">
+              <HarvesterTab project={activeProject} onCreated={() => {}} />
+            </Section>
+
+            <Section title="Strategy" desc="AI-extracted avatar, desires, angles & hooks.">
+              <StrategyTab
+                project={activeProject}
+                onMatrixReady={(sbId) => setActiveStoryboardId(sbId)}
+              />
+            </Section>
+
+            <Section title="Storyboards" desc="Editable scene matrix, exports & creator share.">
+              <StoryboardTab
+                project={activeProject}
+                activeStoryboardId={activeStoryboardId}
+                setActiveStoryboardId={setActiveStoryboardId}
+              />
+            </Section>
+          </div>
+        ) : (
+          <div className="p-16 max-w-md mx-auto text-center">
+            <div className="mx-auto w-12 h-12 rounded-full bg-muted flex items-center justify-center mb-4">
+              <Sparkles className="w-5 h-5" />
+            </div>
+            <h2 className="text-lg font-semibold">Select a project</h2>
+            <p className="text-sm text-muted-foreground mt-1">
+              Choose one from the sidebar or create a new project to begin.
+            </p>
+          </div>
         )}
       </main>
     </div>
   );
 }
 
-// =============================================================
-// Dashboard tab
-// =============================================================
-function DashboardTab({
-  projects,
-  loading,
-  activeProjectId,
-  onSelect,
-  onOpen,
+function Section({
+  title,
+  desc,
+  children,
 }: {
-  projects: Project[];
-  loading: boolean;
-  activeProjectId: string | null;
-  onSelect: (id: string) => void;
-  onOpen: (id: string, dest: Tab) => void;
+  title: string;
+  desc?: string;
+  children: React.ReactNode;
 }) {
-  const qc = useQueryClient();
-
-  async function del(id: string) {
-    if (!confirm("Delete this project and all its storyboards?")) return;
-    const { error } = await supabase.from("projects").delete().eq("id", id);
-    if (error) toast.error(error.message);
-    else {
-      toast.success("Project deleted");
-      qc.invalidateQueries({ queryKey: ["projects"] });
-    }
-  }
-
   return (
-    <div className="space-y-6">
-      <header className="flex items-end justify-between">
-        <div>
-          <h1 className="text-3xl font-bold hero-text">Projects</h1>
-          <p className="text-muted-foreground text-sm mt-1">
-            Every intake becomes a strategy brief, then a storyboard matrix.
-          </p>
-        </div>
-        <Button
-          onClick={() => onOpen("", "harvester")}
-          className="bg-gradient-to-br from-primary to-cyan text-white"
-        >
-          <Plus className="w-4 h-4 mr-2" /> New Project
-        </Button>
-      </header>
-
-      {loading ? (
-        <div className="flex items-center text-muted-foreground gap-2">
-          <Loader2 className="w-4 h-4 animate-spin" /> Loading…
-        </div>
-      ) : projects.length === 0 ? (
-        <Card className="glass p-12 text-center">
-          <div className="mx-auto w-14 h-14 rounded-full bg-primary/15 flex items-center justify-center mb-4">
-            <Sparkles className="w-6 h-6 text-primary" />
-          </div>
-          <h3 className="text-lg font-semibold">Kick off your first project</h3>
-          <p className="text-sm text-muted-foreground mt-1">
-            Head to <span className="text-foreground font-medium">Input Harvester</span> to paste
-            reviews, competitor copy and specs.
-          </p>
-        </Card>
-      ) : (
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {projects.map((p) => (
-            <Card
-              key={p.id}
-              className={cn(
-                "glass cursor-pointer transition-all group",
-                p.id === activeProjectId && "glow-indigo",
-              )}
-              onClick={() => onSelect(p.id)}
-            >
-              <CardHeader>
-                <div className="flex items-start justify-between">
-                  <div>
-                    <CardTitle className="text-base">{p.name}</CardTitle>
-                    <CardDescription className="text-xs">
-                      {p.category ?? "—"} · {p.price ?? "—"} TND
-                    </CardDescription>
-                  </div>
-                  <Badge variant="outline" className="text-[10px]">
-                    {p.strategy ? "Strategy ready" : "Draft"}
-                  </Badge>
-                </div>
-              </CardHeader>
-              <CardContent className="space-y-3">
-                <p className="text-xs text-muted-foreground line-clamp-3">
-                  {p.raw_input?.slice(0, 180) || "No intake yet"}
-                </p>
-                <div className="flex gap-2 flex-wrap">
-                  <Button size="sm" variant="secondary" onClick={(e) => { e.stopPropagation(); onOpen(p.id, "harvester"); }}>
-                    Intake
-                  </Button>
-                  <Button size="sm" variant="secondary" onClick={(e) => { e.stopPropagation(); onOpen(p.id, "strategy"); }}>
-                    Strategy
-                  </Button>
-                  <Button size="sm" variant="secondary" onClick={(e) => { e.stopPropagation(); onOpen(p.id, "storyboard"); }}>
-                    Storyboards
-                  </Button>
-                  <Button size="sm" variant="ghost" onClick={(e) => { e.stopPropagation(); del(p.id); }}>
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
-      )}
-    </div>
+    <section className="space-y-4">
+      <div>
+        <h2 className="text-lg font-semibold tracking-tight">{title}</h2>
+        {desc && <p className="text-xs text-muted-foreground mt-0.5">{desc}</p>}
+      </div>
+      {children}
+    </section>
   );
 }
+
 
 // =============================================================
 // Harvester tab

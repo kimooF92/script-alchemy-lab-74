@@ -658,18 +658,15 @@ function StoryboardTab({
   }
 
   return (
-    <div className="space-y-6">
-      <header className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-3xl font-bold hero-text">Storyboard Timeline</h1>
-          <p className="text-muted-foreground text-sm mt-1">
-            Edit scenes inline. Pacing engine and Darija linter run live.
-          </p>
-        </div>
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-xs text-muted-foreground">
+          Edit scenes inline. Pacing engine and Darija linter run live.
+        </p>
         <div className="flex flex-wrap gap-2">
           {sbQ.data && sbQ.data.length > 0 && (
             <Select value={active?.id} onValueChange={setActiveStoryboardId}>
-              <SelectTrigger className="w-72"><SelectValue /></SelectTrigger>
+              <SelectTrigger className="w-64 h-9"><SelectValue /></SelectTrigger>
               <SelectContent>
                 {sbQ.data.map((s) => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}
               </SelectContent>
@@ -677,13 +674,13 @@ function StoryboardTab({
           )}
           {active && (
             <>
-              <Button variant="secondary" onClick={() => {
+              <Button size="sm" variant="outline" onClick={() => {
                 const csv = scenesToCSV(active.scenes);
                 downloadFile(`${project?.name}-storyboard.csv`, csv, "text/csv");
               }}>
                 <Download className="w-4 h-4 mr-2" /> CSV
               </Button>
-              <Button variant="secondary" onClick={() => {
+              <Button size="sm" variant="outline" onClick={() => {
                 const html = briefHTML({
                   projectName: project!.name,
                   category: project!.category ?? undefined,
@@ -696,27 +693,23 @@ function StoryboardTab({
               }}>
                 <FileDown className="w-4 h-4 mr-2" /> PDF Brief
               </Button>
-              <Link
-                to="/share/$id"
-                params={{ id: active.id }}
-                target="_blank"
-              >
-                <Button className="bg-gradient-to-br from-primary to-cyan text-white">
-                  <Share2 className="w-4 h-4 mr-2" /> UGC Creator View
+              <Link to="/share/$id" params={{ id: active.id }} target="_blank">
+                <Button size="sm">
+                  <Share2 className="w-4 h-4 mr-2" /> Creator View
                 </Button>
               </Link>
             </>
           )}
         </div>
-      </header>
+      </div>
 
       {sbQ.isLoading ? (
         <div className="text-muted-foreground text-sm flex gap-2 items-center">
           <Loader2 className="w-4 h-4 animate-spin" /> Loading storyboards…
         </div>
       ) : !active ? (
-        <Card className="glass p-10 text-center text-muted-foreground text-sm">
-          No storyboards yet. Go to Strategy Analyzer → Blend & Generate.
+        <Card className="p-10 text-center text-muted-foreground text-sm">
+          No storyboards yet. Run analysis above and then Blend & Generate.
         </Card>
       ) : (
         <SceneEditor scenes={active.scenes} onChange={updateScenes} />
@@ -724,6 +717,7 @@ function StoryboardTab({
     </div>
   );
 }
+
 
 function SceneEditor({
   scenes,

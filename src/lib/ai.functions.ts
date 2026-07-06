@@ -2,6 +2,24 @@ import { createServerFn } from "@tanstack/react-start";
 import { generateText, NoObjectGeneratedError, Output } from "ai";
 import { z } from "zod";
 
+function extractJson(text: string): unknown {
+  if (!text) throw new Error("empty");
+  let t = text.trim();
+  // strip ```json ... ``` or ``` ... ``` fences
+  const fence = t.match(/```(?:json)?\s*([\s\S]*?)```/i);
+  if (fence) t = fence[1].trim();
+  try {
+    return JSON.parse(t);
+  } catch {
+    const first = t.indexOf("{");
+    const last = t.lastIndexOf("}");
+    if (first !== -1 && last > first) {
+      return JSON.parse(t.slice(first, last + 1));
+    }
+    throw new Error("no json");
+  }
+}
+
 async function loadGateway() {
   const { createLovableGateway } = await import("./ai-gateway.server");
   const provider = createLovableGateway();

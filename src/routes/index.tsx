@@ -402,8 +402,9 @@ function StrategyTab({
   }, [project?.id]);
 
   if (!project) {
-    return <EmptyState msg="Select or create a project first." />;
+    return <div className="text-sm text-muted-foreground">Select or create a project first.</div>;
   }
+
 
   async function analyze() {
     if (!project?.raw_input) return toast.error("Add intake material first");

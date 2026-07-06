@@ -881,13 +881,3 @@ function SceneCard({
   );
 }
 
-function EmptyState({ msg }: { msg: string }) {
-  return (
-    <Card className="glass p-10 text-center">
-      <div className="mx-auto w-12 h-12 rounded-full bg-primary/15 flex items-center justify-center mb-3">
-        <BadgeCheck className="w-5 h-5 text-primary" />
-      </div>
-      <p className="text-sm text-muted-foreground">{msg}</p>
-    </Card>
-  );
-}

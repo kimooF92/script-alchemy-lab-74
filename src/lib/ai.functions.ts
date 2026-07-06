@@ -2,6 +2,24 @@ import { createServerFn } from "@tanstack/react-start";
 import { generateText, NoObjectGeneratedError, Output } from "ai";
 import { z } from "zod";
 
+function extractJson(text: string): unknown {
+  if (!text) throw new Error("empty");
+  let t = text.trim();
+  // strip ```json ... ``` or ``` ... ``` fences
+  const fence = t.match(/```(?:json)?\s*([\s\S]*?)```/i);
+  if (fence) t = fence[1].trim();
+  try {
+    return JSON.parse(t);
+  } catch {
+    const first = t.indexOf("{");
+    const last = t.lastIndexOf("}");
+    if (first !== -1 && last > first) {
+      return JSON.parse(t.slice(first, last + 1));
+    }
+    throw new Error("no json");
+  }
+}
+
 async function loadGateway() {
   const { createLovableGateway } = await import("./ai-gateway.server");
   const provider = createLovableGateway();
@@ -58,9 +76,9 @@ Return ONLY valid JSON matching the schema.`;
     } catch (e) {
       if (NoObjectGeneratedError.isInstance(e)) {
         try {
-          const parsed = JSON.parse(e.text ?? "{}");
-          return StrategySchema.parse(parsed);
-        } catch {
+          return StrategySchema.parse(extractJson(e.text ?? ""));
+        } catch (parseErr) {
+          console.error("Strategy parse fallback failed", parseErr, "raw:", e.text?.slice(0, 500));
           throw new Error("AI failed to produce a valid strategy. Try again with more input.");
         }
       }
@@ -127,9 +145,9 @@ Return ONLY valid JSON: { "variants": [{ "name": string, "scenes": [...] }] }`;
     } catch (e) {
       if (NoObjectGeneratedError.isInstance(e)) {
         try {
-          const parsed = JSON.parse(e.text ?? "{}");
-          return MatrixSchema.parse(parsed);
-        } catch {
+          return MatrixSchema.parse(extractJson(e.text ?? ""));
+        } catch (parseErr) {
+          console.error("Matrix parse fallback failed", parseErr, "raw:", e.text?.slice(0, 500));
           throw new Error("AI failed to produce a valid matrix. Try again.");
         }
       }

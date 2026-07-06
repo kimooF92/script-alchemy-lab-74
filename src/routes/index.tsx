@@ -797,17 +797,18 @@ function SceneCard({
   const p = pacing(scene.voiceover, scene.duration);
   const fusha = findFushaTerms(scene.voiceover);
 
-  const typeColor: Record<string, string> = {
-    Hook: "from-fuchsia-500/30 to-primary/20",
-    Problem: "from-rose-500/25 to-orange-500/15",
-    Demonstration: "from-primary/25 to-cyan/25",
-    Trust: "from-emerald-500/25 to-cyan/20",
-    CTA: "from-amber-500/30 to-rose-500/20",
+  const typeAccent: Record<string, string> = {
+    Hook: "bg-foreground",
+    Problem: "bg-destructive",
+    Demonstration: "bg-foreground/60",
+    Trust: "bg-success",
+    CTA: "bg-warn",
   };
 
   return (
-    <Card className={cn("glass overflow-hidden")}>
-      <div className={cn("h-1 bg-gradient-to-r", typeColor[scene.type] ?? "from-primary/30 to-cyan/30")} />
+    <Card className="overflow-hidden">
+      <div className={cn("h-0.5", typeAccent[scene.type] ?? "bg-border")} />
+
       <CardContent className="pt-4 space-y-3">
         <div className="flex flex-wrap items-center gap-2">
           <Badge variant="outline" className="text-[10px]">#{idx + 1}</Badge>

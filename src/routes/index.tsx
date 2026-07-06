@@ -331,58 +331,50 @@ function HarvesterTab({
   }
 
   return (
-    <div className="max-w-3xl space-y-6">
-      <header>
-        <h1 className="text-3xl font-bold hero-text">Input Harvester</h1>
-        <p className="text-muted-foreground text-sm mt-1">
-          Collect the raw material for one product: metadata plus reviews, specs, and competitor
-          copy.
-        </p>
-      </header>
-      <Card className="glass">
-        <CardContent className="pt-6 space-y-4">
-          <div className="grid gap-4 md:grid-cols-3">
-            <div className="md:col-span-2">
-              <Label>Product Name</Label>
-              <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Wireless Cordless Steam Iron" />
-            </div>
-            <div>
-              <Label>Retail Price (TND)</Label>
-              <Input type="number" value={price} onChange={(e) => setPrice(e.target.value)} />
-            </div>
+    <Card>
+      <CardContent className="pt-6 space-y-4">
+        <div className="grid gap-4 md:grid-cols-3">
+          <div className="md:col-span-2">
+            <Label>Product Name</Label>
+            <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Wireless Cordless Steam Iron" />
           </div>
           <div>
-            <Label>Category</Label>
-            <Select value={category} onValueChange={setCategory}>
-              <SelectTrigger><SelectValue placeholder="Choose category" /></SelectTrigger>
-              <SelectContent>
-                {CATEGORIES.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}
-              </SelectContent>
-            </Select>
+            <Label>Retail Price (TND)</Label>
+            <Input type="number" value={price} onChange={(e) => setPrice(e.target.value)} />
           </div>
-          <div>
-            <Label>
-              Raw Intake <span className="text-muted-foreground text-xs">({raw.length.toLocaleString()} / 100,000)</span>
-            </Label>
-            <Textarea
-              value={raw}
-              onChange={(e) => setRaw(e.target.value)}
-              rows={16}
-              placeholder="Paste customer reviews (Reddit, Amazon, TikTok comments), competitor ad scripts, product spec sheets…"
-              className="font-mono text-xs"
-            />
-          </div>
-          <div className="flex justify-end">
-            <Button onClick={save} disabled={saving} className="bg-gradient-to-br from-primary to-cyan text-white">
-              {saving && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
-              {project ? "Save Intake" : "Create Project"}
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
-    </div>
+        </div>
+        <div>
+          <Label>Category</Label>
+          <Select value={category} onValueChange={setCategory}>
+            <SelectTrigger><SelectValue placeholder="Choose category" /></SelectTrigger>
+            <SelectContent>
+              {CATEGORIES.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}
+            </SelectContent>
+          </Select>
+        </div>
+        <div>
+          <Label>
+            Raw Intake <span className="text-muted-foreground text-xs">({raw.length.toLocaleString()} / 100,000)</span>
+          </Label>
+          <Textarea
+            value={raw}
+            onChange={(e) => setRaw(e.target.value)}
+            rows={12}
+            placeholder="Paste customer reviews (Reddit, Amazon, TikTok comments), competitor ad scripts, product spec sheets…"
+            className="font-mono text-xs"
+          />
+        </div>
+        <div className="flex justify-end">
+          <Button onClick={save} disabled={saving}>
+            {saving && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
+            {project ? "Save Intake" : "Create Project"}
+          </Button>
+        </div>
+      </CardContent>
+    </Card>
   );
 }
+
 
 // =============================================================
 // Strategy tab

@@ -4,10 +4,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import {
-  LayoutDashboard,
   Sparkles,
-  FileText,
-  Film,
   Plus,
   Trash2,
   Loader2,
@@ -18,8 +15,9 @@ import {
   ArrowDown,
   AlertTriangle,
   Wand2,
-  BadgeCheck,
+  FolderOpen,
 } from "lucide-react";
+
 
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";

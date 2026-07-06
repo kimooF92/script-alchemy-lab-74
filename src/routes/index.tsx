@@ -649,7 +649,7 @@ function StoryboardTab({
     if (!activeStoryboardId && sbQ.data?.[0]) setActiveStoryboardId(sbQ.data[0].id);
   }, [sbQ.data]);
 
-  if (!project) return <EmptyState msg="Select a project first." />;
+  if (!project) return <div className="text-sm text-muted-foreground">Select a project first.</div>;
 
   async function updateScenes(next: Scene[]) {
     if (!active) return;

@@ -145,9 +145,9 @@ Return ONLY valid JSON: { "variants": [{ "name": string, "scenes": [...] }] }`;
     } catch (e) {
       if (NoObjectGeneratedError.isInstance(e)) {
         try {
-          const parsed = JSON.parse(e.text ?? "{}");
-          return MatrixSchema.parse(parsed);
-        } catch {
+          return MatrixSchema.parse(extractJson(e.text ?? ""));
+        } catch (parseErr) {
+          console.error("Matrix parse fallback failed", parseErr, "raw:", e.text?.slice(0, 500));
           throw new Error("AI failed to produce a valid matrix. Try again.");
         }
       }

@@ -1,23 +1,113 @@
 import { createServerFn } from "@tanstack/react-start";
-import { generateText, NoObjectGeneratedError, Output } from "ai";
+import { generateText } from "ai";
 import { z } from "zod";
 
 function extractJson(text: string): unknown {
   if (!text) throw new Error("empty");
-  let t = text.trim();
+  let t = text
+    .replace(/```json\s*/gi, "")
+    .replace(/```/g, "")
+    .trim();
   // strip ```json ... ``` or ``` ... ``` fences
   const fence = t.match(/```(?:json)?\s*([\s\S]*?)```/i);
   if (fence) t = fence[1].trim();
   try {
     return JSON.parse(t);
   } catch {
-    const first = t.indexOf("{");
-    const last = t.lastIndexOf("}");
+    const objectStart = t.indexOf("{");
+    const arrayStart = t.indexOf("[");
+    const first = [objectStart, arrayStart].filter((i) => i !== -1).sort((a, b) => a - b)[0] ?? -1;
+    const last = first !== -1 && t[first] === "[" ? t.lastIndexOf("]") : t.lastIndexOf("}");
     if (first !== -1 && last > first) {
-      return JSON.parse(t.slice(first, last + 1));
+      const sliced = t
+        .slice(first, last + 1)
+        .replace(/,\s*([}\]])/g, "$1")
+        .replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g, "");
+      return JSON.parse(sliced);
     }
     throw new Error("no json");
   }
+}
+
+function asRecord(value: unknown): Record<string, unknown> {
+  return value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
+}
+
+function asText(value: unknown, fallback = ""): string {
+  if (typeof value === "string") return value.trim();
+  if (typeof value === "number" || typeof value === "boolean") return String(value);
+  if (value && typeof value === "object") return JSON.stringify(value);
+  return fallback;
+}
+
+function asTextList(value: unknown): string[] {
+  if (Array.isArray(value)) return value.map((item) => asText(item)).filter(Boolean);
+  if (typeof value === "string") {
+    return value
+      .split(/\n|•|- /)
+      .map((item) => item.replace(/^\d+[.)]\s*/, "").trim())
+      .filter(Boolean);
+  }
+  return [];
+}
+
+function normalizeDeepDesire(value: unknown): string {
+  if (typeof value === "string") return value.trim();
+  const record = asRecord(value);
+  const parts = [
+    asText(record.framework_type ?? record.type ?? record.self ?? record.framework),
+    asText(record.emotional_charge ?? record.charge),
+    asText(record.explanation ?? record.reason ?? record.summary),
+  ].filter(Boolean);
+  return parts.length ? parts.join(" — ") : asText(value);
+}
+
+function normalizeStrategy(value: unknown): z.infer<typeof StrategySchema> {
+  const record = asRecord(value);
+  const anglesValue = Array.isArray(record.angles) ? record.angles : [];
+  const normalized = {
+    avatar: asText(record.avatar),
+    deep_desire: normalizeDeepDesire(record.deep_desire),
+    objections: asTextList(record.objections).slice(0, 5),
+    angles: anglesValue
+      .map((item) => {
+        const angle = asRecord(item);
+        return {
+          name: asText(angle.name ?? angle.angle ?? angle.title, "Angle"),
+          reason: asText(angle.reason ?? angle.rationale ?? angle.why),
+        };
+      })
+      .filter((angle) => angle.name && angle.reason)
+      .slice(0, 3),
+    hooks: asTextList(record.hooks).slice(0, 5),
+    benefits: asTextList(record.benefits).slice(0, 5),
+  };
+  return StrategySchema.parse(normalized);
+}
+
+function normalizeMatrix(value: unknown): z.infer<typeof MatrixSchema> {
+  const record = asRecord(value);
+  const variantsValue = Array.isArray(record.variants) ? record.variants : [];
+  const variants = variantsValue.map((variant, variantIndex) => {
+    const variantRecord = asRecord(variant);
+    const scenesValue = Array.isArray(variantRecord.scenes) ? variantRecord.scenes : [];
+    return {
+      name: asText(variantRecord.name ?? variantRecord.hook, `Variant ${variantIndex + 1}`),
+      scenes: scenesValue.map((scene, sceneIndex) => {
+        const sceneRecord = asRecord(scene);
+        const duration = Number(sceneRecord.duration ?? sceneRecord.seconds ?? 5);
+        return {
+          type: asText(sceneRecord.type ?? sceneRecord.scene_type, `Scene ${sceneIndex + 1}`),
+          duration: Number.isFinite(duration) ? Math.max(1, Math.round(duration)) : 5,
+          visual: asText(sceneRecord.visual ?? sceneRecord.visual_description ?? sceneRecord.description),
+          camera: asText(sceneRecord.camera ?? sceneRecord.camera_cue ?? sceneRecord.shot, "handheld close-up"),
+          voiceover: asText(sceneRecord.voiceover ?? sceneRecord.vo ?? sceneRecord.script),
+          overlay: asText(sceneRecord.overlay ?? sceneRecord.subtitle_overlay ?? sceneRecord.subtitle),
+        };
+      }),
+    };
+  });
+  return MatrixSchema.parse({ variants });
 }
 
 async function loadGateway() {
@@ -67,22 +157,14 @@ Return concise, high-signal fields:
 Return ONLY valid JSON matching the schema.`;
 
     try {
-      const { output } = await generateText({
+      const { text } = await generateText({
         model,
-        output: Output.object({ schema: StrategySchema }),
         prompt,
       });
-      return output;
+      return normalizeStrategy(extractJson(text));
     } catch (e) {
-      if (NoObjectGeneratedError.isInstance(e)) {
-        try {
-          return StrategySchema.parse(extractJson(e.text ?? ""));
-        } catch (parseErr) {
-          console.error("Strategy parse fallback failed", parseErr, "raw:", e.text?.slice(0, 500));
-          throw new Error("AI failed to produce a valid strategy. Try again with more input.");
-        }
-      }
-      throw e;
+      console.error("Strategy generation failed", e);
+      throw new Error("AI failed to produce a valid strategy. Try again with more input.");
     }
   });
 
@@ -136,21 +218,13 @@ Rules:
 Return ONLY valid JSON: { "variants": [{ "name": string, "scenes": [...] }] }`;
 
     try {
-      const { output } = await generateText({
+      const { text } = await generateText({
         model,
-        output: Output.object({ schema: MatrixSchema }),
         prompt,
       });
-      return output;
+      return normalizeMatrix(extractJson(text));
     } catch (e) {
-      if (NoObjectGeneratedError.isInstance(e)) {
-        try {
-          return MatrixSchema.parse(extractJson(e.text ?? ""));
-        } catch (parseErr) {
-          console.error("Matrix parse fallback failed", parseErr, "raw:", e.text?.slice(0, 500));
-          throw new Error("AI failed to produce a valid matrix. Try again.");
-        }
-      }
-      throw e;
+      console.error("Matrix generation failed", e);
+      throw new Error("AI failed to produce a valid matrix. Try again.");
     }
   });

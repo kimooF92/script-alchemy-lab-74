@@ -76,9 +76,9 @@ Return ONLY valid JSON matching the schema.`;
     } catch (e) {
       if (NoObjectGeneratedError.isInstance(e)) {
         try {
-          const parsed = JSON.parse(e.text ?? "{}");
-          return StrategySchema.parse(parsed);
-        } catch {
+          return StrategySchema.parse(extractJson(e.text ?? ""));
+        } catch (parseErr) {
+          console.error("Strategy parse fallback failed", parseErr, "raw:", e.text?.slice(0, 500));
           throw new Error("AI failed to produce a valid strategy. Try again with more input.");
         }
       }
